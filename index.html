@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>북태평양 플라스틱 집적 시뮬레이터</title>
+<meta name="description" content="해류와 바람 관측 자료, AI 모델로 태평양 거대 쓰레기 지대(GPGP)가 만들어지는 과정을 직접 조절해 보는 시뮬레이터">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sea:#0b4a5c;--deep:#073642;--sand:#efe3cb;--ink:#0c2b34;--sub:#4b6269;--hot:#ff6b4a;--line:#d5dcdc}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.65 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--deep);color:#fff;padding-block:22px 0}
+h1{font-size:clamp(26px,4.4vw,44px);line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+header p{margin:0 0 16px;color:#c5dade;max-width:62ch}
+#map{position:relative;background:var(--sea);touch-action:pan-y}
+#map canvas{display:block;width:100%}#map canvas+canvas{position:absolute;inset:0}
+#tip{position:absolute;pointer-events:none;background:#fff;color:var(--ink);font-size:13px;line-height:1.5;padding:6px 10px;border-radius:4px;box-shadow:0 2px 10px #0006;display:none;white-space:nowrap;z-index:3}
+#year{position:absolute;right:max(12px,2vw);bottom:12px;background:var(--deep);padding:4px 12px;border-radius:4px;font-weight:700;font-variant-numeric:tabular-nums}
+#panel{background:var(--deep);padding-block:16px 24px}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 24px;margin-bottom:18px}
+.kp b{display:block;font-size:clamp(24px,3.4vw,40px);line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.kp span{font-size:14px;color:#c5dade;display:block;line-height:1.4}.kp div:first-child b{color:#ff9a80}
+.ct{display:grid;grid-template-columns:1fr 1fr;gap:14px 40px;border-top:1px solid #ffffff2e;padding-top:14px}
+label.s{display:block;font-weight:500}label.s output{float:right;font-weight:700}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--hot);display:block;cursor:pointer}
+.ct small{display:flex;justify-content:space-between;font-size:13px;color:#c5dade;margin-top:-8px}
+.bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button,.bt label,.dl a{min-height:44px;padding:8px 14px;border-radius:4px;border:1px solid #ffffff59;background:none;color:inherit;font-family:inherit;font-size:15px;font-weight:500;line-height:1.6;cursor:pointer;display:inline-flex;align-items:center;gap:7px;text-decoration:none}
+button:hover,.bt label:hover{background:#ffffff1c}#play{background:var(--hot);border-color:var(--hot);color:#2b0b03;font-weight:700}
+.bt input{width:17px;height:17px;accent-color:var(--hot);margin:0}
+:focus-visible{outline:3px solid #ffb199;outline-offset:2px}
+section{padding-block:clamp(36px,5vw,68px)}section.t{background:var(--sand)}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.25;margin:0 0 10px;letter-spacing:-.01em}h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}.two{display:grid;grid-template-columns:1fr 1fr;gap:28px 48px;align-items:start}
+.bars{display:grid;gap:7px;margin-top:8px}.bars div{display:grid;grid-template-columns:8.5em 1fr 4.6em;gap:10px;align-items:center;font-size:15px}.bars i{height:20px;background:#6f9aa5;display:block;min-width:2px}.bars .on{font-weight:700}.bars .on i{background:var(--hot)}.bars span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 36px}.st p{font-size:15px;margin:0}
+img{max-width:100%;display:block;border:1px solid var(--line)}svg{display:block;width:100%;height:320px;font-size:13px}
+.nt{font-size:14px;color:var(--sub)}ul{padding-left:1.2em;margin:0}li{margin-bottom:8px;max-width:72ch}
+.dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.dl a{border-color:var(--ink)}.dl a:hover{background:#0c2b3414}
+footer{background:var(--deep);color:#c5dade;padding-block:22px;font-size:14px}a{color:inherit}
+@media(max-width:760px){.kp{grid-template-columns:1fr 1fr;gap:14px 20px}.ct,.two,.st{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><div class="w"><h1>북태평양 플라스틱 집적 시뮬레이터</h1><p>동아시아에서 나온 플라스틱이 해류와 바람을 타고 어디에 모이는지, 유출량과 바람을 바꿔 가며 확인해 보세요.</p></div>
+<div id="map"><canvas id="base"></canvas><canvas id="dots" role="img" aria-label="북태평양 지도 위를 움직이는 플라스틱 입자와 AI가 예측한 집적 영역"></canvas><div id="tip"></div><div id="year"></div></div>
+<div id="panel"><div class="w">
+<div class="kp" aria-live="polite"><div><b id="k1"></b><span>GPGP 해역 예상 총 중량</span></div><div><b id="k2"></b><span>중심부 수렴 확률<br>(유출된 입자 중 도달·잔류)</span></div><div><b id="k3"></b><span>미세플라스틱 비율(무게)</span></div><div><b id="k4"></b><span>집적 영역 넓이<br>(30 kg/km² 이상)</span></div></div>
+<div class="ct"><div><label class="s" for="out">동아시아 유출 플라스틱 양<output id="o1"></output></label><input type="range" id="out" min="50" max="600" step="10" value="300"><small><span>50만 톤/년</span><span>기준 300</span><span>600만 톤/년</span></small></div>
+<div><label class="s" for="wind">에크만 수송 바람 세기 가중치<output id="o2"></output></label><input type="range" id="wind" min="0" max="2" step="0.2" value="1"><small><span>0 (바람 효과 없음)</span><span>1 (실제)</span><span>2배</span></small></div></div>
+<div class="bt"><button id="play">일시정지</button><button id="re">처음부터</button><button id="rs">기준값으로</button>
+<label><input type="checkbox" id="lh" checked>AI 예측 밀도</label><label><input type="checkbox" id="lc" checked>4대 해류</label><label><input type="checkbox" id="lp">대표 이동 경로</label><label><input type="checkbox" id="lo">실제 관측 지점</label></div>
+</div></div></header>
+<main>
+<section class="t"><div class="w"><h2>바람의 에크만 수송이 약해지면 쓰레기 지대도 흩어집니다</h2>
+<div class="two"><div><p>북태평양 아열대 해역의 북쪽에는 편서풍, 남쪽에는 무역풍이 붑니다. 북반구에서는 전향력 때문에 표층 해수가 바람의 오른쪽 90° 방향으로 옮겨집니다(에크만 수송). 그래서 편서풍은 물을 남쪽으로, 무역풍은 북쪽으로 밀어 가운데로 모읍니다.</p><p>모인 물이 해수면을 높이면 수압경도력과 전향력이 균형을 이루어 시계 방향의 아열대 환류가 돕니다. 물은 아래로 가라앉지만 뜨는 플라스틱은 남아서 쌓입니다.</p><p>오른쪽 막대는 바람 가중치마다 AI가 예측한 수렴 확률입니다. 진한 막대가 지금 고른 조건입니다.</p></div><div class="bars" id="wb"></div></div></div></section>
+<section><div class="w"><h2>환류를 이루는 네 해류</h2><p>표류부이가 실제로 움직인 속도를 1° 격자로 평균한 값입니다.</p><div class="bars" id="cb"></div>
+<h2 style="margin-top:44px">출발지에서 GPGP까지 걸리는 시간</h2><p>바람 가중치 1에서 15년 동안 추적했을 때 GPGP 해역에 한 번이라도 들어간 입자들의 첫 도착까지 걸린 시간(중앙값)입니다.</p><div class="bars" id="pb"></div></div></section>
+<section class="t"><div class="w"><h2>세 모델 중 랜덤 포레스트가 가장 정확했습니다</h2>
+<div class="two"><div><p>Orange3에서 위도, 경도, 해류 유속, 풍속, 바람 가중치, 수렴 지수를 입력하고 집적 밀도(로그값)를 맞히게 했습니다. 아래는 5겹 교차검증의 결정계수 R²입니다.</p><div class="bars" id="mb"></div><p class="nt" style="margin-top:14px">더 어려운 시험도 했습니다. 학습 때 보지 못한 바람 조건에서는 R² 0.96, 통째로 빼놓은 해역에서는 R² 0.87이었습니다.</p></div><img src="data/orange_workflow.png" alt="Orange3 워크플로: File에서 Random Forest, Linear Regression, Tree를 거쳐 Test & Score와 Predictions, Save Data로 이어지는 구성" loading="lazy"></div></div></section>
+<section><div class="w"><h2>계산 결과는 실제 관측과 비슷하게 분포합니다</h2>
+<div class="two"><div><p>NOAA 미세플라스틱 데이터베이스의 북태평양 관측 <span id="no"></span>건을 2° 격자 <span id="nc"></span>칸으로 묶어, 시뮬레이션 밀도와 순위를 비교했습니다. 순위상관계수는 전체 <b id="r1"></b>, 180°E 동쪽만 보면 <b id="r2"></b>입니다.</p><p>관측값은 개수 농도(개/m³), 시뮬레이션은 무게 밀도(kg/km²)라서 값 자체가 아니라 높고 낮은 순서를 비교했습니다. 점 하나가 격자 한 칸입니다.</p></div><svg id="sc" role="img" aria-label="관측 농도와 시뮬레이션 밀도의 산점도"></svg></div></div></section>
+<section class="t"><div class="w"><h2>데이터와 한계</h2><div class="two"><div><h3>사용한 자료</h3><ul>
+<li>해류: NOAA 전 지구 표류부이 프로그램(GDP) 6시간 자료, 북태평양 관측 약 1,377만 건</li><li>바람: ECMWF ERA5 10 m 바람, 2002~2021년 표본 평균</li><li>오염 관측: NOAA NCEI 해양 미세플라스틱 데이터베이스(2026년 10월 스냅숏)</li><li>GPGP 현황: Lebreton 외(2018), Scientific Reports. 160만 km², 7.9만 톤, 미세플라스틱 무게 비율 8%</li><li>유출량: Jambeck 외(2015), Science. 중국·필리핀 추정 범위의 중앙값</li></ul></div>
+<div><h3>읽을 때 주의할 점</h3><ul><li>실시간 관측이 아니라 평균 해류로 계산한 시뮬레이션입니다. 계절 변화와 태풍은 들어 있지 않습니다.</li><li>총 중량은 기준 조건(300만 톤, 바람 1)에서 논문의 7.9만 톤이 되도록 배율을 맞춘 값입니다. 위치와 바람에 따른 변화는 맞추지 않고 계산에서 나온 결과입니다.</li><li>미세플라스틱 비율은 기준 조건을 8%로 놓고, 바다에 오래 떠 있을수록 잘게 부서진다고 가정해 추정했습니다.</li><li>중국 안에서의 출발지 배분과 한국·일본의 유출량(합 6만 톤)은 가정한 값입니다.</li><li>어선에서 버려진 그물 등 해상 유출은 포함하지 않았습니다.</li></ul></div></div>
+<div class="dl"><a href="https://github.com/t01093477663-hub/gpgp-simulator">소스코드 전체</a><a href="gpgp_ocean_data.csv" download>학습 데이터 CSV</a><a href="gpgp_predicted_result.csv" download>AI 예측 결과 CSV</a><a href="gpgp_prediction_model.ows" download>Orange3 워크플로 .ows</a></div></div></section>
+</main><footer><div class="w">지구과학-AI 융합 프로젝트. 해안선: Natural Earth</div></footer>
+<script src="web-data.js"></script>
+<script>{
+const $=i=>document.getElementById(i),X0=117,NX=145,NY=60,L0=117,L1=261,B0=0,B1=60;
+const M=D.meta,YR=15,DT=2*86400,NP=3000,NW=11,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const base=$('base'),dots=$('dots'),bc=base.getContext('2d'),dc=dots.getContext('2d');
+let W=0,H=0,R=1,out=300,wind=1,t=0,run=!calm;
+const px=x=>(x-L0)/(L1-L0)*W,py=y=>H-(y-B0)/(B1-B0)*H;
+const wi=()=>Math.round(wind*5),dens=(k)=>Math.max(0,10**(D.pred[wi()][k]/1000)-.1)*out/300;
+// 밀도 색: 바다색 -> 황토 -> 주황 -> 흰색
+const ST=[[0,[11,74,92]],[.35,[78,112,98]],[.6,[214,158,84]],[.82,[255,107,74]],[1,[255,236,214]]];
+const ramp=v=>{v=Math.max(0,Math.min(1,v));let i=1;while(i<ST.length-1&&v>ST[i][0])i++;const[a,p]=ST[i-1],[b,q]=ST[i],f=(v-a)/(b-a);return p.map((c,j)=>c+(q[j]-c)*f)};
+const scale=d=>Math.log10(Math.max(d,1))/Math.log10(200);
+const heat=document.createElement('canvas');heat.width=72;heat.height=30;const hc=heat.getContext('2d');
+function kpi(){let kg=0,A=0,x=0,y=0,m=0;D.cells.forEach(([la,lo,ar,z],k)=>{const d=dens(k);if(z)kg+=d*ar;if(d>=M.zone_threshold&&lo>=190&&la>20){const q=d*ar;A+=ar;m+=q;x+=lo*q;y+=la*q}});
+ return{mass:kg/1000,prob:100*kg/(out/300)/M.cal_kg/M.years,micro:D.micro[wi()],area:A,x:m?x/m:0,y:m?y/m:0}}
+function heatmap(){const v=new Float32Array(2160).fill(-1);D.cells.forEach(([la,lo],k)=>{v[((la-1)/2)*72+(lo-118)/2]=dens(k)});
+ for(let n=0;n<3;n++){const o=v.slice();for(let j=0;j<30;j++)for(let i=0;i<72;i++){const k=j*72+i;if(o[k]>=0)continue;let s=0,c=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const J=j+a,I=i+b;if(J<0||J>29||I<0||I>71)continue;const q=o[J*72+I];if(q>=0){s+=q;c++}}if(c)v[k]=s/c}}
+ const im=hc.createImageData(72,30);for(let j=0;j<30;j++)for(let i=0;i<72;i++){const c=ramp(scale(Math.max(0,v[j*72+i]))),p=((29-j)*72+i)*4;im.data[p]=c[0];im.data[p+1]=c[1];im.data[p+2]=c[2];im.data[p+3]=255}hc.putImageData(im,0,0)}
+function text(c,s,x,y,col='#fff',b=500){c.font=`${b} ${W<600?12:14}px "IBM Plex Sans KR",sans-serif`;c.lineWidth=4;c.lineJoin='round';c.strokeStyle=col=='#fff'?'#07364299':'#fffc';c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)}
+function line(c,p,arrow){c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(px(x),py(y)):c.moveTo(px(x),py(y)));c.stroke();if(!arrow)return;
+ for(let i=5;i<p.length;i+=8){const[a,b]=p[i-1],[x,y]=p[i],g=Math.atan2(py(y)-py(b),px(x)-px(a)),s=W<600?5:8;c.beginPath();c.moveTo(px(x)-s*Math.cos(g-.55),py(y)-s*Math.sin(g-.55));c.lineTo(px(x),py(y));c.lineTo(px(x)-s*Math.cos(g+.55),py(y)-s*Math.sin(g+.55));c.stroke()}}
+function draw(){const c=bc,k=kpi();c.setTransform(R,0,0,R,0,0);c.fillStyle='#0b4a5c';c.fillRect(0,0,W,H);
+ if($('lh').checked){heatmap();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(heat,px(117),py(60),px(261)-px(117),py(0)-py(60))}
+ if($('lo').checked)for(const[la,lo,m]of D.obs){c.beginPath();c.arc(px(lo),py(la),Math.max(1.5,(W<600?.8:1.4)*(2+Math.log10(m+.001)+2)),0,7);c.strokeStyle='#fff';c.lineWidth=1.2;c.stroke()}
+ c.fillStyle='#efe3cb';for(const p of D.land){c.beginPath();for(let i=0;i<p.length;i+=2)c[i?'lineTo':'moveTo'](px(p[i]),py(p[i+1]));c.fill()}
+ if($('lp').checked){c.strokeStyle='#ffe08a';c.lineWidth=1.6;for(const p of D.routes.paths)line(c,p.pts,false)}
+ if($('lc').checked){c.lineWidth=W<600?2:3;c.strokeStyle='#bfe9f2';for(const q of D.routes.currents)line(c,q.pts,true);
+  c.textAlign='center';text(c,'쿠로시오',px(141),py(27.5));text(c,'북태평양 해류',px(188),py(43.5));W<600||text(c,'캘리포니아 해류',px(238),py(30));text(c,'북적도 해류',px(190),py(13))}
+ if(k.area){const r=Math.sqrt(k.area/Math.PI)/111;c.setLineDash([7,5]);c.lineWidth=2.5;c.strokeStyle='#fff';c.beginPath();c.ellipse(px(k.x),py(k.y),r/Math.cos(k.y*Math.PI/180)/(L1-L0)*W,r/(B1-B0)*H,0,0,7);c.stroke();c.setLineDash([]);c.textAlign='center';text(c,W<600?'GPGP':'GPGP 예측 집적 영역',px(k.x),py(k.y),'#fff',700)}
+ else{c.textAlign='center';text(c,'집적 영역이 만들어지지 않음',px(215),py(33),'#fff',700)}
+ c.textAlign='left';text(c,'한국',px(W<600?122:125.8),py(36.6),'#0c2b34',700);text(c,'하와이',px(205.5),py(19.5));
+ $('k1').textContent=(k.mass/1e4).toFixed(k.mass<1e4?2:1)+'만 톤';$('k2').textContent=k.prob.toFixed(1)+'%';$('k3').textContent=k.micro.toFixed(1)+'%';$('k4').textContent=k.area?Math.round(k.area/1e4)+'만 km²':'없음';
+ $('o1').textContent=out+'만 톤/년';$('o2').textContent=wind.toFixed(1)+'배';
+ $('wb').innerHTML=D.kpi.map((q,i)=>`<div class="${i==wi()?'on':''}"><span>가중치 ${(i/5).toFixed(1)}</span><i style="width:${q.prob/28*100}%"></i><span>${q.prob.toFixed(1)}%</span></div>`).join('')}
+// 입자 추적 (pipeline/sim.py와 같은 식)
+const x=new Float32Array(NP),y=new Float32Array(NP),al=new Uint8Array(NP),born=new Float32Array(NP);let sp=null;
+const S=M.sources,tw=S.reduce((a,s)=>a+s.w,0);
+const nrm=()=>{if(sp!==null){const v=sp;sp=null;return v}const u=Math.sqrt(-2*Math.log(1-Math.random())),a=6.2831853*Math.random();sp=u*Math.sin(a);return u*Math.cos(a)};
+function reset(){t=0;const o=[...Array(NP).keys()].sort(()=>Math.random()-.5);for(let i=0;i<NP;i++){let r=Math.random()*tw,s=0;while(s<S.length-1&&(r-=S[s].w)>0)s++;x[i]=S[s].lon+nrm();y[i]=S[s].lat+nrm();al[i]=1;born[i]=o[i]/NP*YR}}
+function step(){const n=NP*out/600,q=wind-1,yr=DT/86400/365.25;t+=yr;
+ for(let i=0;i<n;i++){if(!al[i]||born[i]>t)continue;const fx=Math.min(Math.max(x[i]-X0-.5,0),NX-1.001),fy=Math.min(Math.max(y[i]-.5,0),NY-1.001),I=fx|0,J=fy|0,a=fx-I,b=fy-J,k=J*NX+I,A=(1-a)*(1-b),B=a*(1-b),C=(1-a)*b,E=a*b,m=f=>f[k]*A+f[k+1]*B+f[k+NX]*C+f[k+NX+1]*E;
+  const u=(m(D.U)+q*m(D.UE))/1e3,v=(m(D.V)+q*m(D.VE))/1e3,c=Math.min(NY-1,y[i]|0)*NX+Math.min(NX-1,Math.max(0,x[i]-X0|0)),s=Math.sqrt(2*D.K[c]*DT);
+  const nx=x[i]+(u*DT+s*nrm())/(111320*Math.cos(y[i]*.0174533)),ny=y[i]+(v*DT+s*nrm())/110540;
+  if(ny<0||nx>=X0+NX||ny>=NY){al[i]=0;continue}if(nx>=X0&&D.sea[(ny|0)*NX+(nx-X0|0)]=='1'){x[i]=nx;y[i]=ny}}}
+function paint(){dc.setTransform(R,0,0,R,0,0);dc.clearRect(0,0,W,H);const n=NP*out/600,s=W<600?1.8:2.6;dc.fillStyle='#fff';dc.globalAlpha=.85;for(let i=0;i<n;i++)if(al[i]&&born[i]<=t)dc.fillRect(px(x[i])-s/2,py(y[i])-s/2,s,s);dc.globalAlpha=1;$('year').textContent=t>=YR?'15년 경과':`${Math.floor(t)}년 ${Math.floor(t%1*12)}개월`}
+function lab(){$('play').textContent=t>=YR?'다시 재생':run?'일시정지':'재생'}
+function warm(y){while(t<y)step()}
+let last=0;function loop(n){if(run&&t<YR&&n-last>28){last=n;step();step();if(W>=600)step();paint();if(t>=YR)lab()}requestAnimationFrame(loop)}
+function size(){const w=$('map').clientWidth;if(!w||w==W)return;W=w;H=Math.round(Math.min(Math.max(w*.5,300),innerHeight*.72));R=Math.min(devicePixelRatio||1,2);for(const c of[base,dots]){c.width=W*R;c.height=H*R;c.style.height=H+'px'}draw();paint();scat()}
+function scat(){const s=$('sc'),w=s.clientWidth||320,h=320,l=48,b=44,a=v=>l+(v+3)/6*(w-l-12),c=v=>h-b-(v+1)/3.2*(h-b-10);let g='';
+ for(const v of[-2,-1,0,1,2])g+=`<line x1="${a(v)}" x2="${a(v)}" y1="10" y2="${h-b}" stroke="#d5dcdc"/><text x="${a(v)}" y="${h-b+17}" text-anchor="middle" fill="#4b6269">${10**v}</text>`;
+ for(const v of[-1,0,1,2])g+=`<line y1="${c(v)}" y2="${c(v)}" x1="${l}" x2="${w-12}" stroke="#d5dcdc"/><text x="${l-6}" y="${c(v)+4}" text-anchor="end" fill="#4b6269">${10**v}</text>`;
+ for(const[la,lo,m,n,z]of D.obs)if(m>0)g+=`<circle cx="${a(Math.max(-3,Math.min(3,Math.log10(m))))}" cy="${c(Math.max(-1,Math.log10(z+.1)))}" r="3.4" fill="${lo>=190?'#ff6b4a':'#0b4a5c'}" fill-opacity=".6"/>`;
+ g+=`<text x="${(w+l)/2}" y="${h-6}" text-anchor="middle" fill="#0c2b34">관측 농도 중앙값(개/m³)</text><text x="${l+6}" y="22" fill="#0c2b34">시뮬레이션 밀도(kg/km²)</text><text x="${w-16}" y="${h-b-26}" text-anchor="end" fill="#c43d1e" font-weight="700">180°E 동쪽 해역</text><text x="${w-16}" y="${h-b-8}" text-anchor="end" fill="#0b4a5c" font-weight="700">서쪽 해역</text>`;s.innerHTML=g}
+const bar=(n,v,m,u,on)=>`<div class="${on?'on':''}"><span>${n}</span><i style="width:${v/m*100}%"></i><span>${u}</span></div>`;
+$('cb').innerHTML=D.routes.currents.map((c,i)=>bar(c.name,c.speed,.35,c.speed.toFixed(2)+' m/s',!i)).join('');
+$('pb').innerHTML=[...D.routes.paths].sort((a,b)=>a.med-b.med).map((p,i)=>bar(p.name,p.med,8,p.med+'년',!i)).join('');
+$('mb').innerHTML=D.scores.map((s,i)=>bar({'Random Forest':'랜덤 포레스트','Linear Regression':'선형 회귀',Tree:'의사결정나무'}[s[0]],s[2],1,(+s[2]).toFixed(3),!i)).join('');
+$('no').textContent=M.n_obs.toLocaleString();$('nc').textContent=M.spearman_all[1];$('r1').textContent=M.spearman_all[0];$('r2').textContent=M.spearman_east[0];
+const restart=()=>{reset();if(calm)warm(YR);else run=true;paint();lab()};
+$('out').oninput=e=>{out=+e.target.value;draw();paint()};
+$('wind').oninput=e=>{wind=+e.target.value;draw()};$('wind').onchange=restart;
+$('play').onclick=()=>{if(t>=YR){reset();run=true}else run=!run;lab()};$('re').onclick=()=>{reset();run=true;lab()};
+$('rs').onclick=()=>{out=300;wind=1;$('out').value=300;$('wind').value=1;draw();restart()};
+for(const i of['lh','lc','lp','lo'])$(i).onchange=draw;
+$('map').onpointermove=$('map').onpointerdown=e=>{const r=base.getBoundingClientRect(),X=(e.clientX-r.left)/W*(L1-L0)+L0,Y=(H-e.clientY+r.top)/H*(B1-B0)+B0,k=D.cells.findIndex(c=>Math.abs(c[0]-Y)<=1&&Math.abs(c[1]-X)<=1),tp=$('tip');if(k<0){tp.style.display='none';return}
+ const[la,lo]=D.cells[k],o=D.obs.find(q=>q[0]==la&&q[1]==lo);tp.innerHTML=`북위 ${la}°, ${lo>180?'서경 '+(360-lo):'동경 '+lo}°<br>AI 예측 <b>${dens(k).toFixed(1)} kg/km²</b>`+(o?`<br>실제 관측 ${+o[2].toPrecision(2)}개/m³ (${o[3]}건)`:'');tp.style.display='block';const q=e.clientX-r.left;tp.style.left=Math.min(Math.max(8,q+12),W-tp.offsetWidth-8)+'px';tp.style.top=Math.max(4,e.clientY-r.top-tp.offsetHeight-12)+'px'};
+$('map').onpointerleave=()=>$('tip').style.display='none';
+reset();warm(calm?YR:4);size();lab();const ro=new ResizeObserver(size);ro.observe($('map'));document.fonts?.ready.then(draw);requestAnimationFrame(loop);
+}</script></body></html>
